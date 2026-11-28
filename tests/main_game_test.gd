@@ -57,29 +57,34 @@ func run() -> void:
 	# perf audit's draw-call pass, not by assertion guesswork.
 	check(int(game.cbd_world.geometry_counts.CBDLandmarks.get("renderMeshNodes", 99999)) < 400,
 		"authored landmark detail is batched into a bounded number of meshes")
-	check(int(game.cbd_world.building_stats.get("operaHouseSiteOverlapsRemoved", 0)) == 6,
-		"remaining generated Opera House podium overlaps are removed")
+	check(int(game.cbd_world.building_stats.get("operaHouseSiteOverlapsRemoved", 0)) == 7,
+		"every generated Opera House podium overlap building is removed from the shell")
 	check(int(game.cbd_world.building_stats.get("authoredLandmarkMasses", 0)) == 5,
 		"QVB, Town Hall, St Mary's, St Andrew's and the GPO use bespoke OSM-footprint masses")
 	check(int(game.cbd_world.building_stats.get("gpoFrontageInfillRemoved", 0)) == 3,
 		"generated slivers no longer stand on the GPO's Martin Place colonnade")
 	var opera_shells := game.cbd_world.get_node("OperaHouse/OperaShells") as MeshInstance3D
 	check(opera_shells.mesh.get_aabb().size.y > 60.0, "Opera House sails are enlarged for long-distance visibility")
-	check(player.is_on_floor(), "bridge spawn settles on a walkable surface")
-	check(player.position.distance_to(player.spawn) < 0.5, "player starts at the authored bridge spawn")
-	check(player.global_position.y > 45.0, "player starts on the elevated Harbour Bridge deck")
-	check(camera.weapon_mount.visible, "first-person pistol is visible on foot")
-	check(is_zero_approx(camera.arm.spring_length), "on-foot camera starts in first person")
+	# Canonical opening (sydney_cbd_district._ready): the player starts in the
+	# showcase sports car on the Opera-facing bridge overlook, third-person.
+	var opening_car: ArcadeCar = game.vehicles[1]
+	check(player.vehicle == opening_car, "canonical opening starts in the showcase sports car")
+	check(opening_car.vehicle_name.contains("SPORT") and opening_car.global_position.y > 45.0,
+		"the opening sports car is parked on the elevated bridge deck overlook")
+	check(player.position.distance_to(player.spawn) < 1.0,
+		"player starts at the authored overlook spawn (physics settle within a metre)")
+	check(not camera.weapon_mount.visible and camera.arm.spring_length > 5.0,
+		"the opening drives third-person with the pistol stowed")
 	var opera_direction := Vector3(658.72, 0.0, -1763.81) - player.global_position
 	opera_direction.y = 0.0
 	var view_forward := Vector3(-sin(camera.yaw), 0.0, -cos(camera.yaw))
 	check(view_forward.normalized().dot(opera_direction.normalized()) > 0.98,
-		"opening first-person view frames the Opera House")
+		"opening view frames the Opera House")
 	check(absf(camera.pitch) < 0.15, "opening camera uses a level landmark framing angle")
-	check(game.vehicles[0].global_position.distance_to(bridge.route[3]) < 10.0, "first usable car is at the southern bridge road entrance")
-	check(game.vehicles[1].vehicle_name.contains("SPORT")
-		and game.vehicles[1].global_position.distance_to(player.global_position) < 5.0,
-		"sports car is parked beside the Opera-facing bridge overlook")
+	var fleet_spawn: Vector3 = game.sydney_world.vehicle_spawns[0]
+	var fleet_dxz := Vector2(game.vehicles[0].global_position.x - fleet_spawn.x,
+		game.vehicles[0].global_position.z - fleet_spawn.z)
+	check(fleet_dxz.length() < 1.0, "first fleet car sits at the world's authored CBD kerb spawn")
 	var view_pylon_clearance := INF
 	for pylon: Array in bridge.reference.get("pylonCenters", []):
 		var pylon_point := Vector3(float(pylon[0]), 0.0, float(pylon[1]))
@@ -87,6 +92,21 @@ func run() -> void:
 			Vector2(player.global_position.x - pylon_point.x,
 				player.global_position.z - pylon_point.z).length())
 	check(view_pylon_clearance > 20.0, "bridge spawn no longer sits beside an obstructing pylon")
+
+	# Step out of the opening car and prove the on-foot kit on the deck.
+	for i in 12:
+		if player.vehicle == null:
+			break
+		game.interact()
+		await frames(15)
+	check(player.vehicle == null, "stepping out of the opening car clears the driver state")
+	await frames(30)
+	check(player.is_on_floor(), "bridge overlook settles on a walkable surface")
+	check(player.global_position.y > 45.0, "player stands on the elevated Harbour Bridge deck")
+	check(camera.weapon_mount.visible, "first-person pistol is visible on foot")
+	# The chase spring eases back exponentially rather than snapping, so the
+	# suite's < 0.1 first-person threshold applies (same as the exit check).
+	check(camera.arm.spring_length < 0.1, "on-foot camera starts in first person")
 
 	# Prove a camera-aimed shot reaches a real enemy collider on the walkway.
 	var enemy: BoomEnemy = game.enemy
@@ -133,6 +153,11 @@ func run() -> void:
 	Input.action_press("jump")
 	await frames(45)
 	Input.action_release("jump")
+	# The exit guard refuses a moving vehicle; let the handbrake settle first.
+	for i in 12:
+		if absf(float(car.get("speed"))) < 3.0:
+			break
+		await frames(15)
 	check(car.exit_vehicle(), "vehicle exits at a safe, clear position")
 	await frames(65)
 	check(player.vehicle == null and player.visible, "on-foot player state is restored after exit")

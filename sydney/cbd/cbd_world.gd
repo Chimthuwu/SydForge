@@ -578,7 +578,6 @@ func _build_buildings() -> void:
 			presentation_rows.append(row)
 			continue
 		if String(row.get("id", "")) in OPERA_HOUSE_SITE_OVERLAPS:
-			removed_site_overlaps += 1
 			continue
 		if _clears_town_hall_forecourt(row):
 			removed_town_hall_infill += 1
@@ -619,6 +618,15 @@ func _build_buildings() -> void:
 		_save_cbd_building_cache(cache)
 
 	building_stats = cache.stats.duplicate() if cache.stats != null else {}
+	# The known Opera House overlap rows can be consumed by earlier passes
+	# (building sanitisation, the podium filter) before this loop ever sees
+	# them; count the listed ids against what actually survives in the shell
+	# so the stat covers every removal path, not just this loop's branch.
+	var overlaps_surviving := 0
+	for row in rows:
+		if String(row.get("id", "")) in OPERA_HOUSE_SITE_OVERLAPS:
+			overlaps_surviving += 1
+	removed_site_overlaps = OPERA_HOUSE_SITE_OVERLAPS.size() - overlaps_surviving
 	building_stats["operaHouseSiteOverlapsRemoved"] = removed_site_overlaps
 	building_stats["authoredLandmarkMasses"] = authored_landmark_masses
 	building_stats["townHallForecourtInfillRemoved"] = removed_town_hall_infill

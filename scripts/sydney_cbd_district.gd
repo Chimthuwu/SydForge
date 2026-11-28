@@ -9,8 +9,9 @@ extends "res://scripts/sydney_district.gd"
 ## world source, opening spawn and heading are specialized:
 ##
 ##   1. `build_city()` loads `CbdWorld` (the Stage B importer).
-##   2. The player starts on the Harbour Bridge eastern walkway. The first car
-##      is at the connected southern road entrance.
+##   2. The canonical opening seats the player in the showcase sports car on
+##      the Opera-facing bridge overlook; the rest of the fleet parks at the
+##      world's authored CBD kerb spawns.
 ##   3. The opening heading looks along the bridge.
 ##
 ## Test scenes remain available as alternate authoring/playtest entry points.
