@@ -19,6 +19,7 @@ regression test + windowed capture)._
 | St Andrew's Cathedral | `way/104948254` | twin pinnacled spires + rose window (2026-11-29) |
 | Sydney GPO | `way/282238525` | Martin Place colonnade + campanile (2026-11-29) |
 | Sydney Tower Eye | `way/389002928` | 283 m pod + golden turret + mast (2026-11-29) |
+| Hyde Park Barracks | `way/16749595` | hipped roof + clock turret + south portico (2026-11-29) |
 | Anzac Memorial + Pool of Reflection | civic group | art deco tower + reflecting pool |
 | Circular Quay / Darling Harbour wharves, Pyrmont Bridge truss | civic group | wharf pavilions + static ferries |
 
@@ -32,17 +33,17 @@ regression test + windowed capture)._
 | Mid City Centre | `way/270319610` | 16 | (-33, -358) | george_street 37 m | 1970s arcade block between Dymocks and the GPO |
 | Registrar General's Building | `way/16750415` | 13 | (489, -333) | hyde_park 41 m | sandstone classical pavilion on Hyde Park's east side |
 | Hong Kong House | `way/409035171` | 16 | (-164, -45) | town_hall 42 m | mid-block Druitt St infill (low value) |
-| **Hyde Park Barracks** | `way/16749595` | 10 | (444, -378) | hyde_park 46 m | World Heritage 1819 dormer cube: hipped roof, clock, front portico |
 | Sun Building | `way/387746751` | 38 | (266, -528) | martin_place 48 m | interwar commerical tower on Martin Place's north side |
 | Customs House | transit node `Customs House Library` | ~20 | Quay block, ~215, -1440 | circular_quay ~80 m | classical portico + flat iron-lace roof at the Quay spawn |
 
 ## Notes for the picker
 
-- Every candidate anchors to its real OSM footprint the same way the six
+- Every candidate anchors to its real OSM footprint the same way the seven
   authored landmarks do; no coordinates are guessed.
-- Best depth-per-effort next: **Hyde Park Barracks** (world-heritage identity
-  right at the Hyde Park spawn, currently a 10 m box) and **Customs House**
-  (completes the Circular Quay spawn view opposite the wharves).
+- Best depth-per-effort next: **Customs House**
+  (completes the Circular Quay spawn view opposite the wharves) and the
+  **Dymocks/Westfield George Street pair** (the George Street spawn's missing
+  corner identity).
 - Larger gates that stay owner-owned: the futuristic skyline density
   (`docs/CYBERPUNK_ASSET_GAP.md`), the DEM terrain pass, and the Central live
   train route (Inbox) all need either owner taste calls or data work outside

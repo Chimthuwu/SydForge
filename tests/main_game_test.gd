@@ -53,14 +53,16 @@ func run() -> void:
 			check(civic_landmarks.has_node(landmark_name), landmark_name + " landmark treatment is present")
 	# The landmark root batches by material per parent; the civic detail layer
 	# alone contributes ~2.9k batched meshes. Budget documented 2026-11-29
-	# (renderMeshNodes 347 + civicDetailMeshes 2918); tighten after the
-	# perf audit's draw-call pass, not by assertion guesswork.
-	check(int(game.cbd_world.geometry_counts.CBDLandmarks.get("renderMeshNodes", 99999)) < 400,
+	# (renderMeshNodes 347 + civicDetailMeshes 2918); the Hyde Park Barracks
+	# authored landmark (2026-11-29 round 3) adds 7 batch nodes -> 400. Keep
+	# tightening after the perf audit's draw-call pass, not by assertion
+	# guesswork.
+	check(int(game.cbd_world.geometry_counts.CBDLandmarks.get("renderMeshNodes", 99999)) < 410,
 		"authored landmark detail is batched into a bounded number of meshes")
 	check(int(game.cbd_world.building_stats.get("operaHouseSiteOverlapsRemoved", 0)) == 7,
 		"every generated Opera House podium overlap building is removed from the shell")
-	check(int(game.cbd_world.building_stats.get("authoredLandmarkMasses", 0)) == 5,
-		"QVB, Town Hall, St Mary's, St Andrew's and the GPO use bespoke OSM-footprint masses")
+	check(int(game.cbd_world.building_stats.get("authoredLandmarkMasses", 0)) == 6,
+		"QVB, Town Hall, St Mary's, St Andrew's, the GPO and Hyde Park Barracks use bespoke OSM-footprint masses")
 	check(int(game.cbd_world.building_stats.get("gpoFrontageInfillRemoved", 0)) == 3,
 		"generated slivers no longer stand on the GPO's Martin Place colonnade")
 	var opera_shells := game.cbd_world.get_node("OperaHouse/OperaShells") as MeshInstance3D

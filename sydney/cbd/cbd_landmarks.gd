@@ -34,6 +34,7 @@ func build(world_data: Dictionary) -> void:
 	_build_sydney_tower(world_data)
 	_build_st_andrews_cathedral(world_data)
 	_build_general_post_office(world_data)
+	_build_hyde_park_barracks(world_data)
 	var civic := CbdCivic.new()
 	civic.name = "SydneyCivicLandmarks"
 	civic.build(world_data)
@@ -431,6 +432,135 @@ func _build_general_post_office(world_data: Dictionary) -> void:
 	# copper pyramid and gold finial, rising from the building's west end.
 	var campanile := north_a + edge_dir * 8.0 - outward * 2.0
 	_clock_tower(group, campanile, height, 9.0, 34.0, STONE_LIGHT, ROOF_SLATE)
+
+
+## Hyde Park Barracks — the World Heritage 1819 convict dormitory cube on the
+## Hyde Park spawn's north side (way/16749595, a 42x23 m ring rotated a few
+## degrees off the grid). The generic shell was a plain 9.6 m box; this adds the
+## hipped shingle roof, the small clock turret on the ridge, two brick chimneys
+## and a colonnaded portico. The portico faces south toward the park so the
+## Hyde Park spawn reads it first — the real frontage addresses Queens Square
+## on the north side, so this is an authored call (DECISION c6cebb7).
+func _build_hyde_park_barracks(world_data: Dictionary) -> void:
+	var row := _building_row(world_data, "way/16749595")
+	if row.is_empty():
+		return
+	var group := _group("HydeParkBarracks")
+	var height := float(row.get("heightM", 9.6))
+	_add_osm_mass(group, row, Color("a1795f"))
+
+	var ring: Array = row.get("ring", [])
+	if ring.size() < 3:
+		return
+	# Walk the ring's actual southernmost edge: the ring is rotated, so an
+	# axis-aligned portico floats off the face at one end (the GPO lesson).
+	var south_a := Vector2.ZERO
+	var south_b := Vector2.ZERO
+	var worst_z := -INF
+	for index in ring.size():
+		var point := Vector2(float(ring[index][0]), float(ring[index][1]))
+		var next_point := Vector2(float(ring[(index + 1) % ring.size()][0]), float(ring[(index + 1) % ring.size()][1]))
+		var mid_z := (point.y + next_point.y) * 0.5
+		if mid_z > worst_z:
+			worst_z = mid_z
+			south_a = point
+			south_b = next_point
+	if south_a.x > south_b.x:
+		var swap := south_a
+		south_a = south_b
+		south_b = swap
+	var edge_dir := (south_b - south_a).normalized()
+	var edge_yaw := atan2(-edge_dir.y, edge_dir.x)
+	var centroid := Vector2.ZERO
+	for point: Array in ring:
+		centroid += Vector2(float(point[0]), float(point[1]))
+	centroid /= float(ring.size())
+	var outward := Vector2(edge_dir.y, -edge_dir.x)
+	if outward.dot(south_a - centroid) < 0.0:
+		outward = -outward
+
+	# Hipped shingle roof: two long slopes meeting at a ridge inset from both
+	# hip ends, plus two short hip-end slopes. Pitch ~0.4 rad over the 11.5 m
+	# half-depth gives the low Georgian attic profile.
+	var edge_length := (south_b - south_a).length()
+	var rise := 4.4
+	var half_depth := 11.0
+	var slope_len := sqrt(half_depth * half_depth + rise * rise)
+	var pitch := atan2(rise, half_depth)
+	for side: float in [-1.0, 1.0]:
+		var slope_centre := centroid + outward * side * half_depth * 0.5
+		var slope := ArtUtil.box(
+			group,
+			Vector3(slope_centre.x, height + rise * 0.5, slope_centre.y),
+			Vector3(edge_length + 1.5, 0.5, slope_len),
+			ROOF_SLATE
+		)
+		slope.rotation.y = edge_yaw
+		slope.rotation.x = side * pitch
+	# Hip ends: short slopes closing the east and west faces.
+	var end_pitch := atan2(rise, 9.0)
+	for side: float in [-1.0, 1.0]:
+		var along := centroid + edge_dir * side * (edge_length * 0.5 - 4.5)
+		var hip := ArtUtil.box(
+			group,
+			Vector3(along.x, height + rise * 0.5, along.y),
+			Vector3(9.2, 0.5, slope_len),
+			ROOF_SLATE
+		)
+		hip.rotation.y = edge_yaw + PI * 0.5
+		hip.rotation.x = side * end_pitch
+
+	# Central clock turret on the ridge: short shaft, south-facing clock,
+	# tapered pyramid cap and finial. The shaft bottom sits clear of the ridge
+	# surface (a lower shaft read as a white patch through the roof plane).
+	var turret := centroid
+	ArtUtil.box(group, Vector3(turret.x, height + rise + 1.85, turret.y), Vector3(2.2, 3.2, 2.2), STONE_LIGHT)
+	_add_clock_face(group, Vector3(turret.x, height + rise + 2.2, turret.y + 1.25), 0.85, "back")
+	var cap := ArtUtil.cylinder(group, Vector3(turret.x, height + rise + 4.55, turret.y), 1.8, 2.2, ROOF_SLATE, 0.12)
+	cap.rotation.y = edge_yaw
+	ArtUtil.cylinder(group, Vector3(turret.x, height + rise + 6.35, turret.y), 0.16, 1.4, GOLD, 0.04)
+
+	# Two brick chimneys astride the ridge.
+	for side: float in [-1.0, 1.0]:
+		var chimney_xz := centroid + edge_dir * side * (edge_length * 0.28) - outward * 3.0
+		ArtUtil.box(group, Vector3(chimney_xz.x, height + rise + 1.0, chimney_xz.y), Vector3(1.3, 2.2, 1.3), Color("a1795f"))
+
+	# Colonnaded portico on the south (park) face: six columns from the ground
+	# with an entablature and a low pediment, 1 m proud of the mapped face.
+	for index in 6:
+		var along := south_a + edge_dir * lerpf(7.0, edge_length - 7.0, float(index) / 5.0) + outward * 1.0
+		ArtUtil.box(group, Vector3(along.x, height * 0.45, along.y), Vector3(0.95, height * 0.9, 0.95), STONE_LIGHT)
+		ArtUtil.box(group, Vector3(along.x, height * 0.9 + 0.22, along.y), Vector3(2.0, 0.45, 2.0), STONE_LIGHT)
+	var portico_mid := (south_a + south_b) * 0.5 + outward * 1.0
+	var entablature := ArtUtil.box(
+		group,
+		Vector3(portico_mid.x, height * 0.93, portico_mid.y),
+		Vector3(edge_length - 10.0, 0.8, 1.7),
+		STONE_LIGHT
+	)
+	entablature.rotation.y = edge_yaw
+	# A single cornice crowns the portico: crossed raking beams read as broken
+	# geometry in the capture pass, so the pediment stays plain.
+	var cornice := ArtUtil.box(
+		group,
+		Vector3(portico_mid.x, height * 0.93 + 1.0, portico_mid.y),
+		Vector3(edge_length - 8.0, 0.6, 2.1),
+		STONE_LIGHT
+	)
+	cornice.rotation.y = edge_yaw
+	# Central doorway and steps between the middle columns: without them the
+	# shaded recess read as a black texture hole in the capture pass.
+	var door := portico_mid
+	ArtUtil.box(group, Vector3(door.x, 1.6, door.y + 0.35), Vector3(1.7, 3.2, 0.25), Color("4a3a28"))
+	ArtUtil.box(group, Vector3(door.x, 3.6, door.y + 0.3), Vector3(2.4, 0.5, 0.6), STONE_LIGHT)
+	for step in 3:
+		var tread := door + outward * (0.7 + float(2 - step) * 0.5)
+		ArtUtil.box(
+			group,
+			Vector3(tread.x, 0.1 + float(step) * 0.22, tread.y),
+			Vector3(4.0, 0.24, 1.4),
+			STONE_LIGHT
+		)
 
 
 func _build_central_station(world_data: Dictionary) -> void:

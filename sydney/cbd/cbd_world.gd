@@ -49,7 +49,7 @@ const OPERA_HOUSE_SITE_OVERLAPS := [
 	"gen/circular-quay/198/17",
 	"gen/circular-quay/198/18",
 ]
-## These three OSM footprints are retained as authored landmark masses by
+## These OSM footprints are retained as authored landmark masses by
 ## CbdLandmarks, where their facades and rooflines are modeled explicitly.
 const AUTHORED_LANDMARK_BUILDINGS := [
 	"way/40717424", # Queen Victoria Building
@@ -57,6 +57,7 @@ const AUTHORED_LANDMARK_BUILDINGS := [
 	"way/16749128", # St Mary's Cathedral
 	"way/104948254", # St Andrew's Cathedral
 	"way/282238525", # Sydney General Post Office
+	"way/16749595", # Hyde Park Barracks
 ]
 ## Generated infill on top of the Town Hall forecourt hid the authored east
 ## elevation and clock tower from George Street. The OSM Town Hall footprint is
