@@ -78,7 +78,12 @@ func _run() -> void:
 		_check("bike_wheelie", w > 0.2, "wheelie=%.2f" % w)
 		await _frames(40)
 		_check("bike_wheelie_release", float(bike.get("wheelie")) < w, "returned=%.2f" % float(bike.get("wheelie")))
-		bike.call("exit_vehicle")
+		# exit_vehicle refuses while moving ("Slow down to exit") and coast
+		# decay alone takes seconds — brake like a player before leaving.
+		bike.set("speed", 0.0)
+		await _frames(10)
+		var exited_wheelie: bool = bool(bike.call("exit_vehicle"))
+		_check("bike_exit_after_wheelie", exited_wheelie, "exited=%s" % exited_wheelie)
 		await _frames(6)
 
 	# Explosion AOE falloff
@@ -94,18 +99,28 @@ func _run() -> void:
 	var overlay = scene.get_node_or_null("NOSOverlay")
 	_check("nos_overlay_exists", overlay != null, "present")
 	if overlay != null and bike != null:
-		bike.call("enter", player)
-		Input.action_press("sprint")  # real boost: hold sprint on a vehicle with boost energy
-		bike.set("speed", 25.0)
-		await _frames(20)
-		var active: float = float(overlay.get("current"))
-		Input.action_release("sprint")
-		bike.set("speed", 0.0)
-		await _frames(240)  # boost fades out over a few seconds
-		var idle: float = float(overlay.get("current"))
-		_check("nos_activation", active > 0.2, "intensity=%.2f" % active)
-		_check("nos_cleanup", idle < 0.05, "intensity=%.2f" % idle)
-		bike.call("exit_vehicle")
+		var reentered: bool = bool(bike.call("enter", player))
+		_check("nos_reenter", reentered, "reentered=%s" % reentered)
+		if reentered:
+			Input.action_press("sprint")  # real boost: hold sprint on a vehicle with boost energy
+			bike.set("speed", 25.0)
+			await _frames(20)
+			var active: float = float(overlay.get("current"))
+			Input.action_release("sprint")
+			bike.set("speed", 0.0)
+			await _frames(240)  # boost fades out over a few seconds
+			var idle: float = float(overlay.get("current"))
+			_check("nos_activation", active > 0.2, "intensity=%.2f" % active)
+			_check("nos_cleanup", idle < 0.05, "intensity=%.2f" % idle)
+			# Traffic can pull up around the stopped bike; nudge the exit like a
+			# player would until a side is clear (bounded retry, honest assert).
+			var exited_nos := false
+			for i in 12:
+				exited_nos = bool(bike.call("exit_vehicle"))
+				if exited_nos:
+					break
+				await _frames(15)
+			_check("nos_exit", exited_nos, "exited=%s" % exited_nos)
 
 	# Grind regression: enter skateboard, test grind state machine
 	var board_count1 = get_nodes_in_group("skateboards").size()
