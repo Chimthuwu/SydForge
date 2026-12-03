@@ -216,5 +216,6 @@
 
 ## Decisions made (review me)
 
+- 2026-12-03, checkpoint `7abe8fb`: for READY tasks whose acceptance requires live owner confirmation, proceed with bounded machine-verifiable work but keep live sign-off open; chosen over stopping for input or redefining completion as machine-only because this is an unattended run and human acceptance must not be fabricated.
 - 2026-11-29 round 3, checkpoint `c6cebb7`: L130 scope = splice the real OSM surface tracks through the Central yard (chosen over a third shell audit or waiting for the owner's symptom description); L136 pick = Hyde Park Barracks, then Customs House if time (follows docs/LANDMARK_DEPTH_MENU.md's own ranking). Both machine-verifiable parts shipped the same run.
 - 2026-11-29 round 3: portico face of Hyde Park Barracks authored to the SOUTH (toward the Hyde Park spawn) although the real frontage addresses Queens Square on the north side — the spawn view reads it first; flip if the owner prefers the historic orientation.
