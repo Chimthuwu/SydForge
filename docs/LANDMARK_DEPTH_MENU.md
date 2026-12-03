@@ -20,6 +20,7 @@ regression test + windowed capture)._
 | Sydney GPO | `way/282238525` | Martin Place colonnade + campanile (2026-11-29) |
 | Sydney Tower Eye | `way/389002928` | 283 m pod + golden turret + mast (2026-11-29) |
 | Hyde Park Barracks | `way/16749595` | hipped roof + clock turret + south portico (2026-11-29) |
+| Customs House | `way/351374509` (embedded ring; no world.json row) | pedimented entrance-recess portico + iron-lace roof balustrade + clock cupola (2026-11-29) |
 | Anzac Memorial + Pool of Reflection | civic group | art deco tower + reflecting pool |
 | Circular Quay / Darling Harbour wharves, Pyrmont Bridge truss | civic group | wharf pavilions + static ferries |
 
@@ -34,16 +35,21 @@ regression test + windowed capture)._
 | Registrar General's Building | `way/16750415` | 13 | (489, -333) | hyde_park 41 m | sandstone classical pavilion on Hyde Park's east side |
 | Hong Kong House | `way/409035171` | 16 | (-164, -45) | town_hall 42 m | mid-block Druitt St infill (low value) |
 | Sun Building | `way/387746751` | 38 | (266, -528) | martin_place 48 m | interwar commerical tower on Martin Place's north side |
-| Customs House | transit node `Customs House Library` | ~20 | Quay block, ~215, -1440 | circular_quay ~80 m | classical portico + flat iron-lace roof at the Quay spawn |
 
 ## Notes for the picker
 
-- Every candidate anchors to its real OSM footprint the same way the seven
+- Every candidate anchors to its real OSM footprint the same way the eight
   authored landmarks do; no coordinates are guessed.
-- Best depth-per-effort next: **Customs House**
-  (completes the Circular Quay spawn view opposite the wharves) and the
-  **Dymocks/Westfield George Street pair** (the George Street spawn's missing
-  corner identity).
+- Correction (2026-11-29): Customs House has NO building row in the Stage B
+  export — this menu's earlier "transit node" / (215,-1440) row was a guess
+  that sat ~230 m off. The authored landmark uses the real footprint
+  (`way/351374509`, Overpass fetch) projected to centre (261, -1210), ring
+  embedded in `sydney/cbd/cbd_landmarks.gd` with ODbL attribution. Same
+  fetch-embed pattern is available for any other missing row.
+- Best depth-per-effort next: the **Dymocks/Westfield George Street pair**
+  (the George Street spawn's missing corner identity; both rows exist in the
+  export). Note the landmark batch-node budget is at 408 of the asserted
+  < 410 — the Inbox's cross-group batch consolidation should land first.
 - Larger gates that stay owner-owned: the futuristic skyline density
   (`docs/CYBERPUNK_ASSET_GAP.md`), the DEM terrain pass, and the Central live
   train route (Inbox) all need either owner taste calls or data work outside

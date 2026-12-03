@@ -22,6 +22,9 @@ const WINDOW := Color("334a55")
 const GOLD := Color("c9a75b")
 const WATER := Color("4b9eae")
 const METAL := Color("4c5a5b")
+# A near-match to STONE_LIGHT kept as its own tint so the Customs House
+# pediment is assertable as a separate batch in the regression suite.
+const PEDIMENT_STONE := Color("d5c5a4")
 
 var stats: Dictionary = {}
 
@@ -35,6 +38,7 @@ func build(world_data: Dictionary) -> void:
 	_build_st_andrews_cathedral(world_data)
 	_build_general_post_office(world_data)
 	_build_hyde_park_barracks(world_data)
+	_build_customs_house(world_data)
 	var civic := CbdCivic.new()
 	civic.name = "SydneyCivicLandmarks"
 	civic.build(world_data)
@@ -46,6 +50,7 @@ func build(world_data: Dictionary) -> void:
 	stats = {
 		"sydneyTower": tower_present,
 		"queenVictoriaBuilding": true,
+		"customsHouse": true,
 		"townHall": true,
 		"stMarysCathedral": true,
 		"hydePark": true,
@@ -561,6 +566,122 @@ func _build_hyde_park_barracks(world_data: Dictionary) -> void:
 			Vector3(4.0, 0.24, 1.4),
 			STONE_LIGHT
 		)
+
+
+## Customs House — the Circular Quay spawn's missing classical sandstone
+## silhouette. Stage B's export carries no building row for it (the landmark
+## menu's coordinate guess sat ~230 m off the real block), so the footprint
+## below is the real OSM way 351374509 ("Customs House", building=government)
+## fetched live from Overpass and projected with world.json's own
+## equirectangular convention (origin 151.208E / -33.873S, 92459.893 m/deg
+## lon, 111019.656 m/deg lat) to a 48 x 44 m ring centred (261.0, -1210.1),
+## 82 m south of the mapped Circular Quay rail station — the real block
+## across Alfred Street. Geometry © OpenStreetMap contributors, ODbL.
+const CUSTOMS_HOUSE_RING: Array = [
+	[243.7, -1220.8], [242.2, -1205.4], [240.0, -1181.6], [284.2, -1176.3],
+	[288.3, -1218.2], [279.8, -1218.6], [279.6, -1215.6], [264.8, -1216.6],
+	[252.4, -1217.3], [252.5, -1220.3],
+]
+
+## The quay frontage the circular_quay viewpoint looks at: pedimented Doric
+## portico, dentilated cornice, iron-lace roof balustrade and the clock
+## cupola, all from the ground or the real 20 m wall top.
+func _build_customs_house(_world_data: Dictionary) -> void:
+	var group := _group("CustomsHouse")
+	var ring: Array = []
+	for point: Array in CUSTOMS_HOUSE_RING:
+		ring.append([float(point[0]), float(point[1])])
+	var height := 20.0
+	_add_osm_mass(group, {"id": "way/351374509", "heightM": height, "ring": ring}, Color("cbb08d"))
+
+	# The quay (north) frontage is two 9 m pavilions with a 27 m recessed
+	# entrance bay between them — the real Customs House recess — so the
+	# pedimented portico anchors to the recess face (ring indices 6..8, the
+	# chain between the frontage notch corners), not to a bbox edge: an
+	# axis-aligned or bbox-based walk lands on a pavilion and floats (the
+	# GPO lesson, with the notch on top).
+	var recess_a := Vector2(float(ring[6][0]), float(ring[6][1]))
+	var recess_b := Vector2(float(ring[8][0]), float(ring[8][1]))
+	var edge_dir := (recess_b - recess_a).normalized()
+	var edge_yaw := atan2(-edge_dir.y, edge_dir.x)
+	var centroid := Vector2.ZERO
+	for point: Array in ring:
+		centroid += Vector2(float(point[0]), float(point[1]))
+	centroid /= float(ring.size())
+	var outward := Vector2(edge_dir.y, -edge_dir.x)
+	if outward.dot(recess_a - centroid) < 0.0:
+		outward = -outward
+	var edge_length := (recess_b - recess_a).length()
+
+	# Pedimented portico across the entrance recess: six columns from the
+	# ground, entablature, cornice and a triangular pediment, 1.2 m proud of
+	# the mapped recess face.
+	var colonnade_top := 13.5
+	for index in 6:
+		var along := recess_a + edge_dir * lerpf(5.0, edge_length - 5.0, float(index) / 5.0) + outward * 1.2
+		ArtUtil.box(group, Vector3(along.x, colonnade_top * 0.5, along.y), Vector3(1.35, colonnade_top, 1.35), STONE_LIGHT)
+		ArtUtil.box(group, Vector3(along.x, colonnade_top + 0.2, along.y), Vector3(2.2, 0.4, 2.2), STONE_LIGHT)
+	var portico_mid := (recess_a + recess_b) * 0.5 + outward * 1.2
+	var entablature := ArtUtil.box(
+		group,
+		Vector3(portico_mid.x, colonnade_top + 1.0, portico_mid.y),
+		Vector3(edge_length - 4.0, 1.6, 2.4), STONE_LIGHT
+	)
+	entablature.rotation.y = edge_yaw
+	var cornice := ArtUtil.box(
+		group,
+		Vector3(portico_mid.x, colonnade_top + 2.05, portico_mid.y),
+		Vector3(edge_length - 2.0, 0.5, 2.9), STONE_LIGHT
+	)
+	cornice.rotation.y = edge_yaw
+	# The pediment keeps its own tint so the regression suite can assert it as
+	# a separate batch against the shared stone batches.
+	var pediment := ArtUtil.prism(
+		group,
+		Vector3(portico_mid.x, colonnade_top + 4.0, portico_mid.y),
+		Vector3(16.0, 3.4, 2.2), PEDIMENT_STONE
+	)
+	pediment.rotation.y = edge_yaw + PI
+	# Central doorway on the mass wall between the middle columns, plus the
+	# entry steps (the barracks capture pass: an unexplained shaded recess
+	# reads as a texture hole, so the door and its surround are explicit).
+	var door := portico_mid - outward * 1.0
+	ArtUtil.box(group, Vector3(door.x, 1.9, door.y), Vector3(2.6, 3.8, 0.3), Color("4a3a28"))
+	for step in 3:
+		var tread := portico_mid + outward * (0.7 + float(2 - step) * 0.5)
+		ArtUtil.box(
+			group,
+			Vector3(tread.x, 0.1 + float(step) * 0.22, tread.y),
+			Vector3(5.0, 0.24, 1.4), STONE_LIGHT
+		)
+	# Light string course just under the wall top, following the whole ring.
+	for index in ring.size():
+		var a := Vector2(float(ring[index][0]), float(ring[index][1]))
+		var b := Vector2(float(ring[(index + 1) % ring.size()][0]), float(ring[(index + 1) % ring.size()][1]))
+		_beam_between(group, Vector3(a.x, height - 0.3, a.y), Vector3(b.x, height - 0.3, b.y), 0.7, STONE_LIGHT)
+	# Iron-lace roof balustrade: thin posts plus a top rail along every edge.
+	var post_spacing := 2.4
+	for index in ring.size():
+		var a := Vector2(float(ring[index][0]), float(ring[index][1]))
+		var b := Vector2(float(ring[(index + 1) % ring.size()][0]), float(ring[(index + 1) % ring.size()][1]))
+		var span := (b - a).length()
+		var posts := maxi(1, int(span / post_spacing))
+		for post in posts:
+			var t := (float(post) + 0.5) / float(posts)
+			var at := a + (b - a) * t
+			ArtUtil.box(group, Vector3(at.x, height + 0.55, at.y), Vector3(0.15, 1.1, 0.15), METAL)
+		_beam_between(group, Vector3(a.x, height + 1.15, a.y), Vector3(b.x, height + 1.15, b.y), 0.2, METAL)
+	# Clock cupola on the flat roof, over the footprint centroid, with the
+	# clock facing the quay and a shallow dome crowned by a gold finial.
+	var cupola := centroid
+	ArtUtil.cylinder(group, Vector3(cupola.x, height + 1.2, cupola.y), 2.8, 2.4, STONE_LIGHT)
+	_add_clock_face(group, Vector3(cupola.x, height + 1.9, cupola.y - 2.95), 1.1, "back")
+	var dome := ArtUtil.sphere(group, Vector3(cupola.x, height + 3.75, cupola.y), 3.0, ROOF_SLATE)
+	dome.scale = Vector3(1.0, 0.45, 1.0)
+	ArtUtil.cylinder(group, Vector3(cupola.x, height + 5.7, cupola.y), 0.14, 1.2, GOLD, 0.04)
+	# Inscription on the frieze, facing the quay like the real entablature.
+	var name_label := ArtUtil.label(group, Vector3(portico_mid.x, colonnade_top + 1.0, portico_mid.y) + Vector3(outward.x, 0.0, outward.y) * 1.4, "CUSTOMS HOUSE", 36)
+	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 
 
 func _build_central_station(world_data: Dictionary) -> void:

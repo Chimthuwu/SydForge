@@ -34,7 +34,9 @@ const CbdGreenery := preload("res://sydney/cbd/cbd_greenery.gd")
 ## from an older build is never loaded silently.
 # v2: the GPO frontage filter (generated slivers on the Martin Place
 # pedestrian strip / colonnade setback) changed the filtered row set.
-const CBD_BUILDING_CACHE_VERSION := 2
+# v3: the Customs House block filter (generated 32-49 m towers on the quay
+# block that clipped the authored landmark) changed the filtered row set.
+const CBD_BUILDING_CACHE_VERSION := 3
 ## Bump when _build_roads()'s cached lane-markings/kerbs meshes change shape.
 const CBD_ROAD_DRESSING_CACHE_VERSION := 1
 ## Generated parcel fills that overlap the Opera House podium. Most are largely
@@ -70,6 +72,20 @@ const TOWN_HALL_FORECOURT := Rect2(-127.0, -8.0, 60.0, 45.0)
 ## rows with a ring vertex inside this zone are removed; real OSM buildings
 ## (the GPO, the Prudential building) stay.
 const GPO_FRONTAGE := Rect2(-88.0, -615.5, 122.0, 19.5)
+## The same protection for the Customs House quay block. Stage B carries no
+## row for the landmark (its footprint is embedded in CbdLandmarks), so the
+## block subdivision filled the site with generated parcels — four of them
+## (32-49 m towers) overlap the authored mass, one with its centre inside
+## the footprint. In reality the strip between the building and the Circular
+## Quay station is Alfred Street plus the open Customs House Square plaza,
+## so the generated towers there are removed too. Generated rows with a ring
+## vertex inside either rect (or a centroid in it, for a parcel straddling
+## the block) are removed; the western block across the mapped Young Street
+## keeps its parcels.
+const CUSTOMS_HOUSE_PROTECTION: Array[Rect2] = [
+	Rect2(238.0, -1222.5, 52.5, 48.0),  # the authored footprint + margin
+	Rect2(240.0, -1292.0, 60.0, 71.0),  # Alfred St / Customs House Square / station approach
+]
 ## Keep the Milsons Point-Wynyard rail corridor clear of generated/baked
 ## building footprints so the bridge descent and underground approach are not
 ## obstructed by buildings intersecting the trainline/tunnel envelope.
@@ -572,6 +588,7 @@ func _build_buildings() -> void:
 	var authored_landmark_masses := 0
 	var removed_town_hall_infill := 0
 	var removed_gpo_frontage := 0
+	var removed_customs_house_block := 0
 	var removed_rail_corridor := 0
 	for row in source_rows:
 		if String(row.get("id", "")) in AUTHORED_LANDMARK_BUILDINGS:
@@ -585,6 +602,9 @@ func _build_buildings() -> void:
 			continue
 		if _clears_gpo_frontage(row):
 			removed_gpo_frontage += 1
+			continue
+		if _clears_customs_house_block(row):
+			removed_customs_house_block += 1
 			continue
 		if _intersects_rail_corridor(row) or _intersects_surface_rail_corridor(row):
 			removed_rail_corridor += 1
@@ -632,6 +652,7 @@ func _build_buildings() -> void:
 	building_stats["authoredLandmarkMasses"] = authored_landmark_masses
 	building_stats["townHallForecourtInfillRemoved"] = removed_town_hall_infill
 	building_stats["gpoFrontageInfillRemoved"] = removed_gpo_frontage
+	building_stats["customsHouseBlockInfillRemoved"] = removed_customs_house_block
 	building_stats["railCorridorBuildingsRemoved"] = removed_rail_corridor
 	if cache.mesh != null:
 		var instance := MeshInstance3D.new()
@@ -1106,6 +1127,27 @@ func _clears_gpo_frontage(row: Dictionary) -> bool:
 	for point: Array in ring:
 		if GPO_FRONTAGE.has_point(Vector2(float(point[0]), float(point[1]))):
 			return true
+	return false
+
+
+## Customs House block protection: ring-vertex test like the GPO frontage,
+## plus a centroid test because a parcel can straddle the block with its
+## corners outside the rect (the east tower gen/circular-quay/289/2).
+func _clears_customs_house_block(row: Dictionary) -> bool:
+	if not str(row.get("id", "")).begins_with("gen/"):
+		return false
+	var ring: Array = row.get("ring", [])
+	var centroid := Vector2.ZERO
+	for point: Array in ring:
+		centroid += Vector2(float(point[0]), float(point[1]))
+	centroid /= maxf(1.0, float(ring.size()))
+	for rect in CUSTOMS_HOUSE_PROTECTION:
+		if rect.has_point(centroid):
+			return true
+	for point: Array in ring:
+		for rect in CUSTOMS_HOUSE_PROTECTION:
+			if rect.has_point(Vector2(float(point[0]), float(point[1]))):
+				return true
 	return false
 
 

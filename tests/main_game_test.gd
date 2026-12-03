@@ -43,7 +43,7 @@ func run() -> void:
 	# are direct children of the landmark root.
 	for landmark_name in [
 		"QueenVictoriaBuilding", "StMarysCathedral",
-		"CentralStationLandmark", "SydneyTowerLandmark",
+		"CentralStationLandmark", "SydneyTowerLandmark", "CustomsHouse",
 	]:
 		check(city_landmarks.has_node(landmark_name), landmark_name + " landmark treatment is present")
 	var civic_landmarks: Node = game.cbd_world.get_node_or_null("SydneyCBDLandmarks/SydneyCivicLandmarks")
@@ -54,9 +54,11 @@ func run() -> void:
 	# The landmark root batches by material per parent; the civic detail layer
 	# alone contributes ~2.9k batched meshes. Budget documented 2026-11-29
 	# (renderMeshNodes 347 + civicDetailMeshes 2918); the Hyde Park Barracks
-	# authored landmark (2026-11-29 round 3) adds 7 batch nodes -> 400. Keep
-	# tightening after the perf audit's draw-call pass, not by assertion
-	# guesswork.
+	# authored landmark (2026-11-29 round 3) adds 7 batch nodes -> 400, the
+	# Customs House (2026-11-29 round 4) adds 8 more -> 408 measured. Only two
+	# slots remain under this assert: the next authored landmark needs the
+	# Inbox's cross-group batch consolidation first. Keep tightening after
+	# the perf audit's draw-call pass, not by assertion guesswork.
 	check(int(game.cbd_world.geometry_counts.CBDLandmarks.get("renderMeshNodes", 99999)) < 410,
 		"authored landmark detail is batched into a bounded number of meshes")
 	check(int(game.cbd_world.building_stats.get("operaHouseSiteOverlapsRemoved", 0)) == 7,
@@ -65,6 +67,8 @@ func run() -> void:
 		"QVB, Town Hall, St Mary's, St Andrew's, the GPO and Hyde Park Barracks use bespoke OSM-footprint masses")
 	check(int(game.cbd_world.building_stats.get("gpoFrontageInfillRemoved", 0)) == 3,
 		"generated slivers no longer stand on the GPO's Martin Place colonnade")
+	check(int(game.cbd_world.building_stats.get("customsHouseBlockInfillRemoved", 0)) == 6,
+		"generated towers no longer clip the authored Customs House footprint or the quay square")
 	var opera_shells := game.cbd_world.get_node("OperaHouse/OperaShells") as MeshInstance3D
 	check(opera_shells.mesh.get_aabb().size.y > 60.0, "Opera House sails are enlarged for long-distance visibility")
 	# Canonical opening (sydney_cbd_district._ready): the player starts in the
